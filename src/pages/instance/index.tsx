@@ -245,7 +245,7 @@ const InstancePage = () => {
               isOnline={isOnline}
             />
           ) : chartType === "ping" && staticNode ? (
-            <PingChart node={staticNode} hours={pingHours} />
+            <PingChart key={`${staticNode.uuid}:${pingHours}`} node={staticNode} hours={pingHours} />
           ) : null}
         </Suspense>
       </div>

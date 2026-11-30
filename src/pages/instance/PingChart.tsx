@@ -30,6 +30,8 @@ import Tips from "@/components/ui/tips";
 import { generateColor, lableFormatter } from "@/utils/chartHelper";
 import { useLocale } from "@/config/hooks";
 import { mergePingChartPoints } from "@/features/monitoring/ping-chart-points";
+import { pingAvailability, type NativePingStats } from "@/features/monitoring/ping-availability";
+import { apiService } from "@/services/api";
 
 interface PingChartProps {
   node: NodeData;
@@ -41,6 +43,13 @@ const PingChart = memo(({ node, hours }: PingChartProps) => {
   const { loading, error, pingHistory } = usePingChart(node, hours);
   const [visiblePingTasks, setVisiblePingTasks] = useState<number[]>([]);
   const [timeRange, setTimeRange] = useState<[number, number] | null>(null);
+  const [availability, setAvailability] = useState<{
+    key: string;
+    report: NativePingStats | "legacy" | null;
+  } | null>(null);
+  const start = timeRange?.[0];
+  const end = timeRange?.[1];
+  const statsKey = `${node.uuid}:${hours}:${start ?? ""}:${end ?? ""}`;
   const [brushIndices, setBrushIndices] = useState<{
     startIndex?: number;
     endIndex?: number;
@@ -50,6 +59,19 @@ const PingChart = memo(({ node, hours }: PingChartProps) => {
   const [isResetting, setIsResetting] = useState(false);
   const isMobile = useIsMobile();
   const { t } = useLocale();
+
+  const hasTasks = Boolean(pingHistory?.tasks?.length);
+  useEffect(() => {
+    if (!hasTasks || (start !== undefined && end !== undefined && start >= end)) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      const range: [number, number] | null = start !== undefined && end !== undefined ? [start, end] : null;
+      void apiService.getPingStats(node.uuid, hours, range).then(report => {
+        if (active) setAvailability({ key: statsKey, report });
+      });
+    }, start === undefined ? 0 : 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [hasTasks, node.uuid, hours, start, end, statsKey]);
 
   useEffect(() => {
     if (pingHistory?.tasks) {
@@ -187,7 +209,7 @@ const PingChart = memo(({ node, hours }: PingChartProps) => {
     if (!pingHistory?.records || !sortedTasks.length) return [];
 
     return sortedTasks.map((task) => {
-      const { loss, missing, latestValue, latestTime } = calculateTaskStats(
+      const legacy = calculateTaskStats(
         pingHistory.records,
         task.id,
         timeRange,
@@ -196,16 +218,18 @@ const PingChart = memo(({ node, hours }: PingChartProps) => {
           hours,
         }
       );
+      const report = availability?.key === statsKey ? availability.report : null;
+      const rates = report === "legacy" ? legacy : report
+        ? pingAvailability(report, task.id, task.interval) : { loss: null, missing: null };
       return {
         ...task,
-        value: latestValue,
-        time: latestTime,
-        loss: loss,
-        missing: missing,
+        value: legacy.latestValue,
+        loss: rates.loss,
+        missing: rates.missing,
         color: generateColor(task.name, sortedTasks),
       };
     });
-  }, [pingHistory?.records, sortedTasks, timeRange, hours]);
+  }, [pingHistory?.records, sortedTasks, timeRange, hours, availability, statsKey]);
 
   return (
     <div className="relative space-y-4 h-full flex flex-col min-h-114">
@@ -256,9 +280,7 @@ const PingChart = memo(({ node, hours }: PingChartProps) => {
                         {task.value !== null
                           ? `${task.value.toFixed(1)} ms`
                           : t("node.notAvailable")}
-                        {` | 丢包 ${task.loss.toFixed(
-                          1
-                        )}% | 缺测 ${task.missing.toFixed(1)}%`}
+                        {` | 丢包 ${task.loss === null ? "—" : task.loss.toFixed(1) + "%"} | 缺测 ${task.missing === null ? "—" : task.missing.toFixed(1) + "%"}`}
                       </span>
                     </span>
                   </button>

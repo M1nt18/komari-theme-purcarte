@@ -13,6 +13,7 @@ import { convertNodeStatsToRpcNodeStatus } from "../utils/converters.ts";
 import type { SiteStatus } from "@/config/default";
 import { readStartup } from "./startup.ts";
 import { historyPointLimit, readRpcLoadHistory } from "../features/monitoring/load-history.ts";
+import type { NativePingStats } from "../features/monitoring/ping-availability.ts";
 
 class ApiService {
   private baseUrl: string;
@@ -50,8 +51,9 @@ class ApiService {
 
   private async rpcCall<T>(
     method: string,
-    params: any = {}
-  ): Promise<ApiResponse<T>> {
+    params: any = {},
+    optional = false
+  ): Promise<ApiResponse<T> & { unsupported?: true }> {
     try {
       const response = await this.fetchWithTimeout(`${this.baseUrl}/api/rpc2`, {
         method: "POST",
@@ -67,11 +69,17 @@ class ApiService {
       });
 
       if (!response.ok) {
+        if (optional && (response.status === 404 || response.status === 405)) {
+          return { status: "error", message: "", data: null as T, unsupported: true };
+        }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       const rpcResponse = await response.json();
       if (rpcResponse.error) {
+        if (optional && rpcResponse.error.code === -32601) {
+          return { status: "error", message: "", data: null as T, unsupported: true };
+        }
         throw new Error(
           `RPC Error: ${rpcResponse.error.message} (Code: ${rpcResponse.error.code})`
         );
@@ -194,6 +202,17 @@ class ApiService {
       `/api/records/ping?uuid=${encodeURIComponent(uuid)}&hours=${hours}`
     );
     return response.status === "success" ? response.data : null;
+  }
+
+  async getPingStats(uuid: string, hours: number, range: [number, number] | null) {
+    // Native metric stats retain probe counts after the chart history is aggregated.
+    const result = await this.rpcCall<NativePingStats>("public:getPingMetricStats", {
+      uuid, hours,
+      ...(range ? { start: new Date(range[0]).toISOString(), end: new Date(range[1]).toISOString() } : {}),
+    }, true);
+    if (result.unsupported) return "legacy" as const;
+    if (result.status !== "success" || !Array.isArray(result.data?.stats)) return null;
+    return result.data;
   }
 
   // 获取公开设置
