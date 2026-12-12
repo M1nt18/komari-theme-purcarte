@@ -788,12 +788,33 @@
   .nf-budget-facts {
     margin-top: 18px;
   }
-  .nf-panel table {
-    min-width: 620px;
+  .nf-panel table, .nf-panel tbody { display: block; white-space: normal; }
+  .nf-panel thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .nf-panel tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "name state link" "used estimate estimate" "limit reset reset";
+    padding: 10px 12px;
+    gap: 8px;
+    align-items: center;
   }
-  .nf-panel th,
-  .nf-panel td {
-    padding: 10px;
+  .nf-panel tr + tr { border-top: 1px solid var(--nf-line); }
+  .nf-panel td { border: 0; padding: 0; overflow-wrap: anywhere; font-size: 12px; }
+  .nf-panel tr.is-selected { background: color-mix(in srgb, var(--nf-accent) 7%, transparent); }
+  .nf-panel tr.is-selected td { background: transparent; }
+  .nf-panel td:nth-child(1) { grid-area: name; }
+  .nf-panel td:nth-child(2) { grid-area: used; }
+  .nf-panel td:nth-child(3) { grid-area: estimate; }
+  .nf-panel td:nth-child(4) { grid-area: limit; }
+  .nf-panel td:nth-child(5) { grid-area: reset; }
+  .nf-panel td:nth-child(6) { grid-area: state; }
+  .nf-panel td:nth-child(7) { grid-area: link; }
+  .nf-panel td a { padding: 9px; }
+  .nf-panel td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--nf-muted);
+    font-size: 10px;
   }
   .nf-footer {
     font-size: 9px;

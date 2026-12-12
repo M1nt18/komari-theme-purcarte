@@ -2,15 +2,26 @@ import { useState, useEffect, useRef } from "react";
 import { useNodeData } from "@/contexts/NodeDataContext";
 import type { PingHistoryResponse, NodeData } from "@/types/node";
 import { createHistoryCache } from "@/utils/historyCache";
+import { apiService } from "@/services/api";
 
 const refreshMs = 120_000;
-const historyCache = createHistoryCache<PingHistoryResponse | null>(4, 64, refreshMs);
+type History = PingHistoryResponse & { unassigned?: boolean };
+const historyCache = createHistoryCache<History>(4, 64, refreshMs);
+const assignmentCache = createHistoryCache<Set<string> | null>(1, 1, refreshMs);
+
+async function assignedClients() {
+  const response = await apiService.get<{ clients: string[] }[]>("/api/task/ping");
+  const tasks = response.data;
+  if (response.status !== "success" || !Array.isArray(tasks) ||
+      !tasks.every(task => Array.isArray(task.clients))) return null;
+  return new Set(tasks.flatMap(task => task.clients));
+}
 
 export const usePingChart = (
   node: NodeData | null, hours: number, enabled = true, refreshNearby = false,
 ) => {
   const { getPingHistory } = useNodeData();
-  const [pingHistory, setPingHistory] = useState<PingHistoryResponse | null>(
+  const [pingHistory, setPingHistory] = useState<History | null>(
     null
   );
   const [loading, setLoading] = useState(true);
@@ -37,13 +48,22 @@ export const usePingChart = (
       if (!active || pending || document.hidden) return;
       pending = true;
       try {
-        const data = await historyCache.load(cacheKey, () => getPingHistory(node.uuid, hours));
+        const data = await historyCache.load(cacheKey, async () => {
+          const history = await getPingHistory(node.uuid, hours);
+          if (!history || !Array.isArray(history.records)) throw new Error("获取失败");
+          if (history.records.length || history.tasks?.length) return history;
+          const clients = await assignmentCache.load("ping", assignedClients);
+          return { ...history, unassigned: clients !== null && !clients.has(node.uuid) };
+        });
         if (active && data) {
           setPingHistory(data);
           setError(null);
         }
-      } catch (err: any) {
-        if (active) setError(err.message || "Failed to fetch history data");
+      } catch {
+        if (active) {
+          setPingHistory(null);
+          setError("获取失败");
+        }
       } finally {
         pending = false;
         if (active) setLoading(false);

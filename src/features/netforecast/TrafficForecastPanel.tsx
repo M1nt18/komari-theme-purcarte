@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -173,6 +173,21 @@ function BudgetSummary({ node }: { node: NodeForecast }) {
   );
 }
 
+function forecastLabels(nodes: NodeForecast[]) {
+  const names = new Map<string, number>();
+  const groups = new Map<string, number>();
+  for (const node of nodes) {
+    const key = JSON.stringify([node.node_name, node.group]);
+    names.set(node.node_name, (names.get(node.node_name) ?? 0) + 1);
+    groups.set(key, (groups.get(key) ?? 0) + 1);
+  }
+  return new Map(nodes.map(({ node_name, group, node_id }) => {
+    const uniqueGroup = group && groups.get(JSON.stringify([node_name, group])) === 1;
+    const suffix = uniqueGroup ? group : node_id.slice(0, 6);
+    return [node_id, names.get(node_name) === 1 ? node_name : `${node_name} · ${suffix}`];
+  }));
+}
+
 export default function TrafficForecastPanel({
   uuid,
   onOpenNode,
@@ -187,6 +202,7 @@ export default function TrafficForecastPanel({
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const nodes = data?.nodes ?? [];
+  const labels = useMemo(() => forecastLabels(data?.nodes ?? []), [data?.nodes]);
   const keyword = query.trim().toLowerCase();
   const visible = nodes.filter(
     (node) =>
@@ -195,7 +211,7 @@ export default function TrafficForecastPanel({
         (filter === "risk"
           ? ["critical", "warning"].includes(forecastState(node))
           : forecastState(node) === filter)) &&
-      `${node.node_name} ${node.group ?? ""}`.toLowerCase().includes(keyword),
+      `${labels.get(node.node_id)} ${node.group ?? ""}`.toLowerCase().includes(keyword),
   );
   const selected =
     visible.find((node) => node.node_id === (uuid || selectedId)) ?? visible[0];
@@ -344,7 +360,7 @@ export default function TrafficForecastPanel({
                         <div>
                           <span className="nf-eyebrow">账单周期趋势</span>
                           <h3>
-                            {selected.node_name}
+                            {labels.get(selected.node_id)}
                             <span>
                               {MODE_LABELS[selected.traffic_limit_type]}
                             </span>
@@ -368,7 +384,7 @@ export default function TrafficForecastPanel({
                           >
                             {visible.map((node) => (
                               <option key={node.node_id} value={node.node_id}>
-                                {node.node_name}
+                                {labels.get(node.node_id)}
                               </option>
                             ))}
                           </select>
@@ -448,16 +464,16 @@ export default function TrafficForecastPanel({
                                     className="nf-node-name"
                                     onClick={() => setSelectedId(node.node_id)}
                                   >
-                                    {node.node_name}
+                                    {labels.get(node.node_id)}
                                   </button>
                                   <small>
                                     {MODE_LABELS[node.traffic_limit_type]}
                                   </small>
                                 </td>
-                                <td>
+                                <td data-label="本期已用">
                                   {traffic(node.cumulative.billable_bytes)}
                                 </td>
-                                <td className={`is-${forecastState(node)}`}>
+                                <td data-label="周期末预计" className={`is-${forecastState(node)}`}>
                                   {node.fetch_failed
                                     ? "—"
                                     : traffic(node.projected.billable_bytes)}
@@ -467,12 +483,12 @@ export default function TrafficForecastPanel({
                                     </small>
                                   )}
                                 </td>
-                                <td>
+                                <td data-label="流量限额">
                                   {node.has_quota
                                     ? traffic(node.traffic_limit_bytes)
                                     : "未设置"}
                                 </td>
-                                <td>
+                                <td data-label="重置时间">
                                   {node.cycle.cycleEnd
                                     .slice(5)
                                     .replace("-", "/")}
@@ -490,7 +506,7 @@ export default function TrafficForecastPanel({
                                         onOpenNode(node.node_id);
                                       }
                                     }}
-                                    aria-label={`查看 ${node.node_name} 的流量预测`}
+                                    aria-label={`查看 ${labels.get(node.node_id)} 的流量预测`}
                                   >
                                     <ExternalLink size={14} />
                                   </Link>

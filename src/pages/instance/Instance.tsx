@@ -63,7 +63,12 @@ const Instance = memo(({ node }: InstanceProps) => {
         />
         <InfoItem
           label={t("instancePage.gpu")}
-          value={node.gpu_name || t("node.notAvailable")}
+          value={node.gpu_name?.length > 36 ? (
+            <details className="break-words">
+              <summary className="cursor-pointer">{node.gpu_name.slice(0, 22)}…</summary>
+              {node.gpu_name}
+            </details>
+          ) : node.gpu_name || t("node.notAvailable")}
         />
         <InfoItem label={t("instancePage.os")} value={node.os} />
         <InfoItem

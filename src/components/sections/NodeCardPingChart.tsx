@@ -37,7 +37,7 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
     nodeTaskName(cardPingChartNodeTasks, node.uuid, cardPingChartTaskName, compact ? "" : "电信"),
     [cardPingChartNodeTasks, node.uuid, cardPingChartTaskName, compact]);
   const { ref, hasApproached, isNear } = useNearViewport(enableCardPingChart);
-  const { loading: loadingHistory, pingHistory } = usePingChart(
+  const { loading: loadingHistory, pingHistory, error } = usePingChart(
     node, cardPingChartHours, enableCardPingChart && hasApproached, isNear && pathname === "/"
   );
   const windowEnd = useMemo(() => pingHistory ? Date.now() : 0, [pingHistory]);
@@ -55,6 +55,11 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
     cardPingChartMaxBars, cardPingChartFallbackTaskId, cardPingChartHours, windowEnd]);
 
   if (!enableCardPingChart) return null;
+  const emptyLabel = pingHistory?.unassigned ? "未配置" : "暂无数据";
+  const noSamples = !selectedData?.bars.some(value => value !== null);
+  const status = loading ? "..." : error || (noSamples ? emptyLabel : "超时");
+  const latency = selectedData?.stats.latestValue;
+  const lossLabel = noSamples || !selectedData ? "—" : selectedData.stats.loss.toFixed(1) + "%";
   const routeTitle = selectedData
     ? `${node.name} → ${selectedData.targets}${selectedData.averaged ? "（多任务平均）" : ""}`
     : undefined;
@@ -66,11 +71,7 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-1">
             <span className="truncate" title={routeTitle}>
-              {selectedData && selectedData.stats.latestValue !== null
-                ? Math.round(selectedData.stats.latestValue) + "ms"
-                : loading
-                ? "..."
-                : t("node.notAvailable")}
+              {latency == null ? status : Math.round(latency) + "ms"}
             </span>
             <span
               className={
@@ -80,7 +81,7 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
                   : "text-secondary-foreground")
               }
               title={t("chart.packetLoss")}>
-              {selectedData ? selectedData.stats.loss.toFixed(1) + "%" : "--"}
+              {lossLabel}
             </span>
           </div>
           <LatencyBars values={selectedData?.bars ?? []} title={routeTitle} />
@@ -95,11 +96,7 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="text-secondary-foreground" title={routeTitle}>{t("instancePage.latency")}</span>
           <strong className="font-medium tabular-nums text-(--accent-11)" title={routeTitle}>
-            {selectedData && selectedData.stats.latestValue !== null
-              ? Math.round(selectedData.stats.latestValue) + " ms"
-              : loading
-              ? "..."
-              : "--"}
+            {latency == null ? status : Math.round(latency) + " ms"}
           </strong>
         </div>
         <LatencyBars values={selectedData?.bars ?? []} title={routeTitle} />
@@ -113,7 +110,7 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
                 ? "text-red-500"
                 : "text-secondary-foreground"
             }`}>
-            {selectedData ? selectedData.stats.loss.toFixed(1) + "%" : "--"}
+            {lossLabel}
           </strong>
         </div>
         <LossBars values={selectedData?.bars ?? []} />

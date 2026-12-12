@@ -279,7 +279,7 @@ const PingChart = memo(({ node, hours }: PingChartProps) => {
                       <span>
                         {task.value !== null
                           ? `${task.value.toFixed(1)} ms`
-                          : t("node.notAvailable")}
+                          : task.loss === 100 ? "超时" : t("node.notAvailable")}
                         {` | 丢包 ${task.loss === null ? "—" : task.loss.toFixed(1) + "%"} | 缺测 ${task.missing === null ? "—" : task.missing.toFixed(1) + "%"}`}
                       </span>
                     </span>
@@ -502,7 +502,7 @@ const PingChart = memo(({ node, hours }: PingChartProps) => {
             </ResponsiveContainer>
           ) : (
             <div className="min-h-90 flex items-center justify-center">
-              <p>{t("chart.noData")}</p>
+              <p>{pingHistory?.unassigned ? "未配置检测任务" : t("chart.noData")}</p>
             </div>
           )}
         </CardContent>

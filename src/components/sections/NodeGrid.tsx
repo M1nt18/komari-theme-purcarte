@@ -73,7 +73,7 @@ export const NodeGrid = ({ node, onShowDetails }: NodeGridProps) => {
           ? ""
           : "striped-bg-red-translucent-diagonal ring-2 ring-red-500/50"
       }`}>
-      <CardHeader className="grid grid-cols-[minmax(0,1fr)_auto_25px] items-center gap-2 space-y-0 px-5 pt-4 pb-3">
+      <CardHeader className="node-heading grid grid-cols-[minmax(0,1fr)_auto_25px] items-center gap-2 space-y-0 px-5 pt-4 pb-3">
         <Link
           to={`/instance/${node.uuid}`}
           className="min-w-0 hover:underline hover:text-(--accent-11)">
@@ -85,7 +85,7 @@ export const NodeGrid = ({ node, onShowDetails }: NodeGridProps) => {
               className="h-6 w-6 object-contain"
               loading="lazy"
             />
-            <CardTitle className="min-w-0 truncate text-base font-bold">
+            <CardTitle className="node-name min-w-0 break-words text-base font-bold">
               {node.name}
             </CardTitle>
           </div>
@@ -105,7 +105,7 @@ export const NodeGrid = ({ node, onShowDetails }: NodeGridProps) => {
         <button
           onClick={onShowDetails}
           aria-label={t("node.details", { name: node.name })}
-          className="shrink-0">
+          className="flex min-h-8 shrink-0 items-center justify-center">
           <Info className="h-5 w-5" />
         </button>
       </CardHeader>
@@ -248,9 +248,9 @@ function TrafficQuota({quota,title}:{quota:LedgerQuota|undefined;title:string}) 
   const ready=quota&&Number.isFinite(quota.used_bytes)&&Number.isFinite(quota.limit_bytes);
   return <div className="space-y-2 text-xs" title={title}>
     <div className="flex items-center justify-between gap-2">
-      <span className="font-semibold text-secondary-foreground">{t("node.cycleUsage")}{ready&&quota.limit_bytes<=0?' ∞':''}</span>
+      <span className="font-semibold text-secondary-foreground">{t("node.cycleUsage")}</span>
       <strong className="font-medium tabular-nums">{ready
-        ? <>{formatBytes(Math.max(0,quota.used_bytes))} / {quota.limit_bytes>0?formatBytes(quota.limit_bytes):'∞'}</>
+        ? <>{formatBytes(Math.max(0, quota.used_bytes))}{quota.limit_bytes > 0 && ` / ${formatBytes(quota.limit_bytes)}`}</>
         : t("node.waitingForSync")}</strong>
     </div>
     <CycleTrafficBar quota={quota??{used_bytes:NaN,limit_bytes:NaN,period_start:'',period_end:''}} now={trafficStore.getServerTime()} />

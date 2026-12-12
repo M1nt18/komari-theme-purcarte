@@ -1,4 +1,13 @@
 .node-grid-layout { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+@media (min-width: 768px) and (max-width: 840px) {
+  .node-grid-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+.node-grid-card { container-type: inline-size; }
+@container (max-width: 350px) {
+  .node-grid-card .node-heading { padding-inline: 14px; gap: 5px; }
+  .node-grid-card .node-heading a > div { gap: 5px; }
+  .node-grid-card .node-heading .node-name { font-size: 15px; }
+}
 /* Five full-width 24rem cards plus four 20px gaps fit within 2000px.
    Limit this expansion to the home card grid; detail pages keep their width. */
 @media (min-width: 1920px) {

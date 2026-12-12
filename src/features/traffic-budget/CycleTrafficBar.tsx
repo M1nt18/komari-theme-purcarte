@@ -12,7 +12,6 @@ export function CycleTrafficBar({ quota, now }: { quota: CycleInput; now: number
   }
   if (!state.limited) {
     return <div className="ctb ctb-unlimited">
-      <div className="ctb-track" aria-hidden="true" />
       <div className="ctb-caption"><span>不限量</span></div>
     </div>;
   }
