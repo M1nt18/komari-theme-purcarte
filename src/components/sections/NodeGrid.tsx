@@ -205,9 +205,9 @@ export const NodeGrid = ({ node, onShowDetails }: NodeGridProps) => {
           <TrafficQuota quota={quota} title={quotaTitle(quota)} />
         )}
 
-        <div data-cycle-ping-preview="" className="min-h-16"><NodeCardPingChart node={node} /></div>
+        <NodeCardPingChart node={node} />
 
-        <div className="flex justify-between -mt-8 pt-3 text-xs">
+        <div className="flex justify-between -mt-3 text-xs">
           <div className="flex w-full justify-start">
             <span className="mr-1">{t("node.expiredAt")}</span>
             <span>{expired_at}</span>

@@ -11,6 +11,7 @@ import {
 import type { ConfigOptions } from "@/config/default";
 import { numericLimits } from '@/config/settings-model';
 import NodeTaskSettings from './NodeTaskSettings';
+import { allCarriers } from '@/config/node-tasks';
 
 interface SettingItemProps {
   item: any;
@@ -103,12 +104,13 @@ const SettingItem = ({
           <Select
             value={currentValue ? `task:${currentValue}` : "default"}
             onValueChange={value => update(value === "default" ? "" : value.slice(5))}>
-            <SelectTrigger aria-label={item.name}>
+            <SelectTrigger className="w-full" aria-label={item.name}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="default">默认（网格优先电信，紧凑取平均）</SelectItem>
-              {currentValue && !pingTasks.includes(currentValue) &&
+              <SelectItem value={`task:${allCarriers}`}>{allCarriers}</SelectItem>
+              {currentValue && currentValue !== allCarriers && !pingTasks.includes(currentValue) &&
                 <SelectItem value={`task:${currentValue}`}>{currentValue}</SelectItem>}
               {pingTasks.map((taskName) => (
                 <SelectItem key={taskName} value={`task:${taskName}`}>
@@ -131,8 +133,7 @@ const SettingItem = ({
 
   if (
     item.type === "switch" ||
-    item.type === "select" ||
-    item.type === "ping-task-select"
+    item.type === "select"
   ) {
     return (
       <div className="mb-4 flex items-center justify-between">

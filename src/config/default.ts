@@ -107,7 +107,7 @@ export const DEFAULT_CONFIG: ConfigOptions = {
   enableConnectBreaks: false,
   pingChartMaxPoints: 0,
   enableCardPingChart: true,
-  cardPingChartTaskName: "",
+  cardPingChartTaskName: "全部（三网）",
   cardPingChartNodeTasks: "{}",
   cardPingChartFallbackTaskId: 1,
   cardPingChartHours: 24,

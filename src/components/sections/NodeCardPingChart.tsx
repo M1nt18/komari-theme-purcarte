@@ -6,9 +6,10 @@ import { useNearViewport } from "@/hooks/useNearViewport";
 import { pingBarStrip } from "./ping-bar-strip";
 import { cardPingData } from "./card-ping-data";
 import { ActivityIcon } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, useId, useMemo } from "react";
 import { useLocation } from "react-router-dom";
-import { nodeTaskName, selectCardPingTasks } from "@/config/node-tasks";
+import "./ping-curves.css";
+import { allCarriers, curveTasks, nodeTaskName, selectCardPingTasks } from "@/config/node-tasks";
 
 interface NodeCardPingChartProps {
   node: NodeData;
@@ -44,15 +45,24 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
   const loading = !hasApproached || loadingHistory;
 
   const selectedData = useMemo(() => {
-    if (!enableCardPingChart || !pingHistory) return null;
-    const tasks = selectCardPingTasks(pingHistory.tasks ?? [], selectedTaskName, cardPingChartFallbackTaskId);
+    if (!compact || !enableCardPingChart || !pingHistory) return null;
+    const tasks = selectCardPingTasks(pingHistory.tasks ?? [], selectedTaskName === allCarriers ? "" : selectedTaskName, cardPingChartFallbackTaskId);
     return tasks.length ? {
       ...cardPingData(pingHistory.records ?? [], tasks, cardPingChartMaxBars, cardPingChartHours, windowEnd),
       targets: tasks.map(task => task.name).join("、"),
       averaged: tasks.length > 1,
     } : null;
-  }, [enableCardPingChart, selectedTaskName, pingHistory,
+  }, [compact, enableCardPingChart, selectedTaskName, pingHistory,
     cardPingChartMaxBars, cardPingChartFallbackTaskId, cardPingChartHours, windowEnd]);
+
+  const curves = useMemo(() => {
+    if (compact || !pingHistory || pingHistory.unassigned) return [];
+    return curveTasks(pingHistory.tasks ?? [], selectedTaskName).map(({ task, label, target }) => ({
+      label, target,
+      data: task ? cardPingData(pingHistory.records, [task], cardPingChartMaxBars,
+        cardPingChartHours, windowEnd, "curve") : null,
+    }));
+  }, [compact, pingHistory, selectedTaskName, cardPingChartMaxBars, cardPingChartHours, windowEnd]);
 
   if (!enableCardPingChart) return null;
   const emptyLabel = pingHistory?.unassigned ? "未配置" : "暂无数据";
@@ -91,30 +101,23 @@ export const NodeCardPingChart = memo(function NodeCardPingChart({
   }
 
   return (
-    <div ref={ref} className="grid grid-cols-2 gap-4 border-t border-(--accent-4)/50 py-2 text-xs">
-      <div className="min-h-16 rounded-lg px-3 py-2">
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="text-secondary-foreground" title={routeTitle}>{t("instancePage.latency")}</span>
-          <strong className="font-medium tabular-nums text-(--accent-11)" title={routeTitle}>
-            {latency == null ? status : Math.round(latency) + " ms"}
-          </strong>
-        </div>
-        <LatencyBars values={selectedData?.bars ?? []} title={routeTitle} />
-      </div>
-      <div className="min-h-16 rounded-lg px-3 py-2">
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="text-secondary-foreground">{t("chart.packetLoss")}</span>
-          <strong
-            className={`font-medium tabular-nums ${
-              selectedData?.stats.loss
-                ? "text-red-500"
-                : "text-secondary-foreground"
-            }`}>
-            {lossLabel}
-          </strong>
-        </div>
-        <LossBars values={selectedData?.bars ?? []} />
-      </div>
+    <div ref={ref} className="ping-curves">
+      {curves.length === 0 && <span className="text-secondary-foreground">延迟 · {status}</span>}
+      {curves.map(({ label, target, data }) => {
+        const sampled = data?.bars.some(value => value !== null);
+        const delay = data?.stats.latestValue;
+        const loss = data?.stats.loss ?? 0;
+        const title = `${node.name} → ${target} · 最近 ${cardPingChartHours} 小时`;
+        return (
+          <div className="ping-line" key={target} title={title}>
+            <span className="ping-target"><i className={delay == null ? "unavailable" : ""} />{label}</span>
+            <strong>{delay != null ? Math.round(delay) + " ms" : sampled ? "超时" : "—"}</strong>
+            {data && delay != null ? <Sparkline values={data.bars} /> :
+              <span className="ping-empty">{!data ? "未配置" : sampled ? "全部超时" : "暂无数据"}</span>}
+            <span className="ping-loss">丢包 <b className={loss > 0 ? "lost" : ""}>{sampled ? loss.toFixed(1) + "%" : "—"}</b></span>
+          </div>
+        );
+      })}
     </div>
   );
 }, (previous, next) => previous.node.uuid === next.node.uuid && previous.node.name === next.node.name
@@ -127,13 +130,13 @@ function getLatencyColor(value: number): string {
   return YELLOW_COLOR;
 }
 
-function PingBars({ values, loss = false, title }: { values: (number | null)[]; loss?: boolean; title?: string }) {
+function LatencyBars({ values, title }: { values: (number | null)[]; title?: string }) {
   if (!values.length) {
     return <div className="h-2 min-w-0 flex-1" />;
   }
 
   const colors = values.map(value => value === null ? "#94a3b866" : value < 0 ? LOSS_COLOR
-    : loss ? OK_COLOR + "bf" : getLatencyColor(value) + "f2");
+    : getLatencyColor(value) + "f2");
   const missing = values.includes(null) ? "灰色表示该时段没有采样" : undefined;
   const hint = [title, missing].filter(Boolean).join("\n");
   return <div aria-hidden="true" title={hint || undefined} className="h-9 preview-ping-chart-up min-w-0 flex-1"
@@ -141,10 +144,47 @@ function PingBars({ values, loss = false, title }: { values: (number | null)[]; 
       backgroundRepeat: "no-repeat", backgroundPosition: "bottom" }} />;
 }
 
-function LatencyBars({ values, title }: { values: (number | null)[]; title?: string }) {
-  return <PingBars values={values} title={title} />;
-}
-
-function LossBars({ values }: { values: (number | null)[] }) {
-  return <PingBars values={values} loss />;
+function Sparkline({ values }: { values: (number | null)[] }) {
+  const gradient = useId();
+  const valid = values.filter((v): v is number => v !== null && v >= 0);
+  const low = Math.min(...valid);
+  const high = Math.max(...valid);
+  const center = (low + high) / 2;
+  const scale = 14 / Math.max(2, high - low);
+  const step = 160 / (values.length - 1);
+  let line = "", area = "", previousY: number | null = null;
+  let segment = "";
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (value === null || value < 0) {
+      previousY = null;
+      continue;
+    }
+    const x = i * step;
+    const y = 10 - (value - center) * scale;
+    if (previousY === null) {
+      segment = `M${x},20 L${x},${y}`;
+      line += `M${x},${y}h0`;
+    } else {
+      const mid = x - step / 2;
+      const curve = `C${mid},${previousY} ${mid},${y} ${x},${y}`;
+      line += curve;
+      segment += curve;
+    }
+    const next = values[i + 1];
+    if (next == null || next < 0) area += segment + `L${x},20Z`;
+    previousY = y;
+  }
+  return (
+    <svg aria-hidden="true" viewBox="0 0 160 20" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".28" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#${gradient})`} />
+      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
 }

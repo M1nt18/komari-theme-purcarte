@@ -1,4 +1,5 @@
 import { useNodeData } from '@/contexts/NodeDataContext';
+import { allCarriers } from '@/config/node-tasks';
 
 interface NodeTaskSettingsProps {
   value: string;
@@ -27,7 +28,8 @@ export default function NodeTaskSettings({ value, onChange, tasks }: NodeTaskSet
           onChange(JSON.stringify(next));
         }}>
         <option value="">跟随默认任务</option>
-        {selected && !tasks.includes(selected) && <option value={selected}>{selected}</option>}
+        <option value={allCarriers}>{allCarriers}</option>
+        {selected && selected !== allCarriers && !tasks.includes(selected) && <option value={selected}>{selected}</option>}
         {tasks.map(task => <option value={task} key={task}>{task}</option>)}
       </select>
     </label>;

@@ -12,9 +12,3 @@
 .dark .ctb-caption { color: #f5efff; }
 .dark .ctb-caption > span { background: #241b33b3; padding-inline: 3px; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { .ctb-fill { transition: none; } }
-
-/* Compensate for the extra percentage/reset row while retaining the live card
-   width and height. Only preview-marked cards receive these spacing changes. */
-[data-cycle-ping-preview] > .grid { padding-block: 3px !important; }
-[data-cycle-ping-preview] > .grid > div { padding-block: 5px !important; }
-[data-cycle-ping-preview] > .grid > div > :first-child { margin-bottom: 2px !important; }

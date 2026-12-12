@@ -329,17 +329,17 @@
       },
       {
         "key": "enableCardPingChart",
-        "name": "卡片显示延迟与丢包柱图",
+        "name": "卡片显示延迟与丢包",
         "type": "switch",
         "default": true,
-        "help": "启用后会用指定 Ping 任务的延迟图表替换卡片中的负载项"
+        "help": "网格卡片显示延迟曲线和丢包率。"
       },
       {
         "key": "cardPingChartTaskName",
-        "name": "默认卡片延迟任务",
+        "name": "卡片延迟运营商",
         "type": "ping-task-select",
-        "default": "",
-        "help": "网格视图为空时优先匹配电信；紧凑视图为空时取任务平均。可按节点单独覆盖。"
+        "default": "全部（三网）",
+        "help": "选择单条线路或全部三网。单独指定的节点优先使用自己的设置。"
       },
       {
         "key": "cardPingChartNodeTasks",
@@ -364,10 +364,10 @@
       },
       {
         "key": "cardPingChartMaxBars",
-        "name": "卡片延迟图表柱数量",
+        "name": "卡片延迟图表采样点数",
         "type": "number",
         "default": 20,
-        "help": "延迟与丢包小图的采样柱数，8～60。"
+        "help": "网格曲线的采样点数和紧凑视图的柱数，8～60。"
       },
       {
         "name": "表格视图",
@@ -404,7 +404,7 @@
         "name": "详情显示延迟图表",
         "type": "switch",
         "default": true,
-        "help": "控制悬浮详情中的延迟标签和展开详情图表；首页柱图使用下面独立的卡片开关。"
+        "help": "控制悬浮详情中的延迟标签和展开详情图表。首页曲线由「卡片显示延迟与丢包」单独控制。"
       },
       {
         "key": "pingChartTimeInPreview",

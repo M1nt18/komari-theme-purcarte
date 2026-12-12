@@ -11,6 +11,7 @@ export function cardPingData(
   barCount: number,
   hours: number,
   end: number,
+  mode: "bars" | "curve" = "bars",
 ) {
   const latest = new Map<number, TimedValue | null>(tasks.map(task => [task.id, null]));
   const count = Math.max(8, Math.min(60, Math.trunc(barCount)));
@@ -21,6 +22,16 @@ export function cardPingData(
   function add(time: number, value: number) {
     const index = Math.min(count - 1, Math.max(0, Math.floor((time - start) * count / duration)));
     const sum = bars[index] ?? 0;
+    // Preserve successful latency samples in a partially lost interval.
+    if (mode === "curve") {
+      if (value < 0) {
+        if (!samples[index]) bars[index] = -1;
+      } else {
+        bars[index] = Math.max(0, sum) + value;
+        samples[index]++;
+      }
+      return;
+    }
     bars[index] = value < 0 || sum < 0 ? -1 : sum + value;
     samples[index]++;
   }

@@ -15,6 +15,14 @@ test("card bars preserve chronological order, bucket boundaries and loss", () =>
   assert.equal(records[0].value, 16);
 });
 
+test("a curve separates mixed loss, timeout and missing intervals by task", () => {
+  const records = [probe(1, 0, -1), probe(1, 1, 10), probe(1, 2, 20), probe(1, 3, -1),
+    probe(2, 1, 400), probe(1, 10, -1)];
+  const data = cardPingData(records, [{ id: 1 }], 8, 80/3600, 80000, "curve");
+  assert.deepEqual(data.bars.slice(0, 3), [15, -1, null]);
+  assert.deepEqual(data.stats, { latestValue: 20, loss: 60 });
+});
+
 test("multiple tasks use 30-second averages and their latest successful probe", () => {
   const records = [
     probe(2, 46, 15), probe(1, 15, 9), probe(1, 15, 99),

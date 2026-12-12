@@ -1,0 +1,53 @@
+.ping-curves {
+  --ping-ink: #08795c;
+  --ping-line: #0ba77d;
+  --ping-alert: #ce3348;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 36px;
+  flex: 1;
+  padding-block: 5px;
+  border-top: 1px solid var(--accent-a3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dark .ping-curves {
+  --ping-ink: #50e1ae;
+  --ping-line: #28d29a;
+  --ping-alert: #ff8091;
+}
+.ping-line {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) 3.7em minmax(30px, 1fr) 5.8em;
+  align-items: center;
+  gap: 6px;
+  line-height: 21px;
+}
+.ping-target {
+  max-width: 6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ping-target i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  vertical-align: 2px;
+  margin-right: 5px;
+  background: var(--ping-line);
+}
+.ping-target i.unavailable { background: var(--gray-9); }
+.ping-line strong { color: var(--ping-ink); font-weight: 600; }
+.ping-line svg { width: 100%; height: 19px; color: var(--ping-line); }
+.ping-loss { text-align: right; }
+.ping-loss b { font-weight: 500; }
+.ping-loss .lost { color: var(--ping-alert); font-weight: 600; }
+.ping-empty { text-align: center; color: var(--secondary-foreground); font-size: 11px; }
+.ping-line:only-child { font-size: 14px; }
+@container (max-width: 315px) {
+  .ping-line { gap: 4px; font-size: 11px; }
+  .ping-line:only-child { font-size: 13px; }
+}
